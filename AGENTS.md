@@ -168,6 +168,7 @@ Procedimento:
 
 - Comando: `/briefing` — aceitar também a grafia `/breafing`.
 - Seguir `.claude/commands/briefing.md`.
+- **Fechar o dia anterior primeiro** se ainda não foi fechado (Rafael, 25/11/2026): rodar o `/fechar-dia` do dia útil anterior antes do briefing.
 - **Atualizar saldos primeiro**, quando houver planilha nova.
 - Listar **só o acionável**:
   - saldo alto: `> 3% do PL` **e** `> R$ 10.000`;

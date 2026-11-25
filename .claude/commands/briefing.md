@@ -9,6 +9,10 @@ Aceitar também a grafia `/breafing`.
 Antes de tudo: ler `AGENTS.md` e `CLAUDE.md` por completo e rodar
 `git status --short --branch`.
 
+## Passo 0 — Fechar o dia anterior (se ainda não foi fechado)
+
+Antes de qualquer outro passo, conferir se o **dia útil anterior** já foi fechado: procurar, no bloco de pendências do `CLAUDE.md` do `jarvis-crm`, a linha `Fechamento DD/MM` daquela data (fim de semana e feriado sem expediente não exigem fechamento). Se **não** foi fechado, rodar o `/fechar-dia` daquele dia **na íntegra** (agenda + notas do Gemini, varredura de follow-ups e WhatsApp, conferência dos aportes, consolidação e commit + push) e só depois seguir com o briefing de hoje. Regra do Rafael (25/11/2026): "sempre feche o dia anterior no iniciar dia se não tiver fechado".
+
 ## Passo 1 — Saldos
 
 Se houver planilha nova de saldos ("Listagem de clientes.xlsx", pasta "Saldo em
