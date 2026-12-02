@@ -18,6 +18,7 @@ Entrada (valores lidos do Jamel via API: get_aportes_carteira view=ativos, pool,
   "rf_exibir": 546385,    # opcional: RF atual a mostrar no PDF quando rf_atual for ajustado só para o cálculo
   "rf": {"atual": {"Prefixado": 0, "IPCA+": 0, "Pós-fixado (CDI)": 0}, "aporte": {"Prefixado": 0, "IPCA+": 0, "Pós-fixado (CDI)": 0}}  # valores em múltiplos de 1000,  # opcional: RF por categoria
   "extra": [{"titulo": "AÇÕES INTERNACIONAIS", "ativo": "ETF (a definir)", "atual": 0, "valor": 0}],  # opcional
+  "intl_minimo": 10000,   # opcional (padrão 10000): internacional (AI + RFI) abaixo disso vai para as demais classes
   "excluir": ["POMO4"],                                        # opcional: não comprar
   "saldo_conta": 2220.24, "liquidez_d0": 346959.87, "liquidez_minima": 0,
   "saida": "/pasta/de/saida/"
@@ -65,6 +66,12 @@ def main(cfg):
     if not rfi:
         falta['RFI'] = 0.0
     alvo = {k: aporte * falta[k] / sum(falta.values()) for k in falta}
+    intl = alvo.get('AI', 0.0) + alvo.get('RFI', 0.0)
+    intl_min = cfg.get('intl_minimo', 10000.0)
+    if 0 < intl < intl_min:  # internacional abaixo do mínimo: redistribui nas demais classes
+        print(f'Internacional (ações + RF) = R$ {intl:,.2f} < R$ {intl_min:,.0f}: redistribuído nas demais classes')
+        falta['AI'] = falta['RFI'] = 0.0
+        alvo = {k: aporte * falta[k] / sum(falta.values()) for k in falta}
 
     ord_an = distribuir(cfg['an'], alvo['AN'], excluir)
     ord_fii = distribuir(cfg['fii'], alvo['FII'], excluir)
