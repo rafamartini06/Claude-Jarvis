@@ -12,7 +12,9 @@ Fontes:
 
 Conta: aplicado = saldo_antes + entradas - saídas - saldo_depois  (valor positivo = dinheiro que saiu
 do saldo em conta para produtos). Proventos, cupons e vencimentos que caem no saldo reduzem o número;
-vencimento reaplicado no mesmo dia não aparece (é troca, não dinheiro novo).
+TROCA INTERNA NÃO APARECE: resgate e aplicação no mesmo dia (ex.: Marina Porto 01/12, resgate de CDB
+R$ 17.500 + R$ 2.500 do saldo = fundo R$ 20.000) mostram só a parte que saiu do saldo. O número é o
+piso do que foi aplicado; o valor do lançamento vem dos ativos identificados no Jamel.
 Mostra também: ficha correspondente, se já existe aporte lançado em D, e follow-up "Conferir execução"
 aberto do cliente (para baixar). Não grava nada: o lançamento é feito pelo agente seguindo o AGENTS.md.
 """
@@ -72,15 +74,24 @@ def main():
     acts = load('activities.json')
     d_br = f'{dia:%d/%m/%Y}'
 
+    partes = {}  # fichas com mais de um titular ("Mario Porto / Marina ...", "X e/ou Y")
+    for k, v in fichas.items():
+        for p in re.split(r' / | E OU ', ' / '.join(re.split(r'\s*/\s*', v)).upper()):
+            partes.setdefault(norm(p), set()).add(v)
+
     def ficha_de(n):
-        t = norm(n.split(' E OU ')[0])
-        if t in fichas:
-            return fichas[t]
+        alvo = [norm(x) for x in re.split(r' E/OU | / ', n.upper())]
+        for t in [norm(n)] + alvo:
+            if t in fichas:
+                return fichas[t]
+            if len(partes.get(t, ())) == 1:
+                return next(iter(partes[t]))
+        t = alvo[0]
         pal = t.split()
-        c = [v for k, v in fichas.items() if k.split()[:1] == pal[:1] and k.split()[-1:] in ([pal[-1]], pal[1:2])]
+        c = {v for k, v in partes.items() for v in v if k.split()[:1] == pal[:1] and k.split()[-1:] == pal[-1:]}
         if len(c) != 1:
-            c = [v for k, v in fichas.items() if k.split()[:2] == pal[:2]]
-        return c[0] if len(c) == 1 else None
+            c = {v for k, v in partes.items() for v in v if k.split()[:2] == pal[:2]}
+        return next(iter(c)) if len(c) == 1 else None
 
     out = []
     for n in sorted(set(A) | set(B)):
