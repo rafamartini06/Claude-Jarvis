@@ -1,0 +1,119 @@
+"""Monta a sugestão de aporte (basket .xlsx + PDF no layout do Jamel) a partir de um JSON.
+
+Uso:
+    python3 scripts/aporte/montar_aporte.py <entrada.json>
+
+Entrada (valores lidos do Jamel via API: get_aportes_carteira view=ativos, pool, portfolio):
+{
+  "nome": "TIAGO JOSE DOS SANTOS", "conta": "005736924", "email": "...", "data": "2026-12-02",
+  "aporte": 30000, "pl": 1349079.50,
+  "metas": {"AN": .25, "FII": .10, "CR": .01, "RF": .50, "RFI": .14},
+  "rf_atual": 856051.0,
+  "an":  [["BBDC4", 10505.04, 15.54, 9], ...],     # ticker, posição R$, preço carteira, nota diagrama
+  "fii": [["XPML11", 7918.24, 89.98, 6], ...],
+  "cr":  ["XBT BITCOIN (XBT)", 4903.01, 336923.25],            # opcional
+  "rfi": {"brl": 130848.45, "usd": 23500.08},                  # opcional (money market USD)
+  "excluir": ["POMO4"],                                        # opcional: não comprar
+  "saldo_conta": 2220.24, "liquidez_d0": 346959.87, "liquidez_minima": 0,
+  "saida": "/pasta/de/saida/"
+}
+Regra: aporte entre classes proporcional à falta para a meta (meta x PL pós-aporte - atual);
+em AN/FII alvo por ativo proporcional à nota do diagrama, compra proporcional à falta do ativo,
+quantidade inteira ao preço da carteira. Validado contra o export do Jamel em 02/12/2026
+(Tiago José): mesmos 15 ativos, FIIs idênticos; ações com diferença de 1 a 11 papéis.
+"""
+import datetime, json, math, os, sys
+import openpyxl
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from render_jamel import gerar_pdf  # noqa: E402
+
+
+def distribuir(ativos, valor, excluir):
+    ativos = [a for a in ativos]
+    total_pos = sum(a[1] for a in ativos) + valor
+    elegiveis = [a for a in ativos if a[3] > 0 and a[0] not in excluir]
+    sn = sum(a[3] for a in elegiveis)
+    defic = {a[0]: max(0.0, total_pos * a[3] / sn - a[1]) for a in elegiveis}
+    sd = sum(defic.values())
+    out = []
+    for t, v, p, n in elegiveis:
+        q = math.floor(valor * defic[t] / sd / p) if sd else 0
+        if q > 0:
+            out.append(dict(ticker=t, atual=v, preco=p, qtd=q, valor=round(q * p, 2)))
+    return out
+
+
+def main(cfg):
+    pl, aporte, metas = cfg['pl'], cfg['aporte'], cfg['metas']
+    excluir = set(cfg.get('excluir', []))
+    data = datetime.date.fromisoformat(cfg['data'])
+    cr, rfi = cfg.get('cr'), cfg.get('rfi')
+    atual = {'AN': sum(a[1] for a in cfg['an']), 'FII': sum(a[1] for a in cfg['fii']),
+             'CR': cr[1] if cr else 0.0, 'RF': cfg['rf_atual'], 'RFI': rfi['brl'] if rfi else 0.0}
+    pl_pos = pl + aporte
+    falta = {k: max(0.0, metas.get(k, 0) * pl_pos - atual[k]) for k in atual}
+    if not cr:
+        falta['CR'] = 0.0
+    if not rfi:
+        falta['RFI'] = 0.0
+    alvo = {k: aporte * falta[k] / sum(falta.values()) for k in falta}
+
+    ord_an = distribuir(cfg['an'], alvo['AN'], excluir)
+    ord_fii = distribuir(cfg['fii'], alvo['FII'], excluir)
+    ap_cr, ap_rfi = round(alvo['CR'], 2), round(alvo['RFI'], 2)
+    alocado = sum(o['valor'] for o in ord_an + ord_fii) + ap_cr + ap_rfi
+
+    base = f"{cfg['nome']} - {cfg['conta']} - {data:%d-%m-%Y}"
+    out = cfg.get('saida', './')
+    os.makedirs(out, exist_ok=True)
+
+    wb = openpyxl.Workbook(); ws = wb.active; ws.title = 'Ordens'
+    ws.append(['NUMERO_CONTA', 'VALIDADE_PUSH', 'VALIDADE_ORDEM', 'ATIVO', 'ESTRATEGIA', 'DIRECAO', 'QUANTIDADE', 'TIPO_PRECO'])
+    for o in ord_an + ord_fii:
+        ws.append([cfg['conta'], 'hoje', 'hoje', o['ticker'], 'position', 'compra', int(o['qtd']), 'mercado'])
+    wb.save(os.path.join(out, base + '_basket.xlsx'))
+
+    def sec_rv(titulo, ords, atual_cls):
+        ords = sorted(ords, key=lambda o: -o['valor'])
+        ap = sum(o['valor'] for o in ords)
+        return dict(titulo=titulo, aporte=ap, pos=atual_cls + ap,
+                    linhas=[dict(ativo=o['ticker'], atual=o['atual'], preco=o['preco'],
+                                 apos=(o['atual'] + o['valor']) / pl_pos, aporte=o['valor'], qtd=str(o['qtd']))
+                            for o in ords])
+
+    secoes = []
+    if ord_an:
+        secoes.append(sec_rv('AÇÕES NACIONAIS', ord_an, atual['AN']))
+    if ord_fii:
+        secoes.append(sec_rv('FUNDOS IMOBILIÁRIOS', ord_fii, atual['FII']))
+    if cr and ap_cr > 0:
+        secoes.append(dict(titulo='CRIPTOMOEDAS', aporte=ap_cr, pos=cr[1] + ap_cr,
+                           linhas=[dict(ativo=cr[0], atual=cr[1], preco=cr[2], apos=(cr[1] + ap_cr) / pl_pos,
+                                        aporte=ap_cr, qtd='{:.4f}'.format(ap_cr / cr[2]))]))
+    if rfi and ap_rfi > 0:
+        fx = rfi['brl'] / rfi['usd']
+        secoes.append(dict(titulo='RENDA FIXA INTERNACIONAL', aporte=ap_rfi, aporte_usd=ap_rfi / fx,
+                           pos=rfi['brl'] + ap_rfi, pos_usd=rfi['usd'] + ap_rfi / fx,
+                           linhas=[dict(ativo='MONEY MARKET', atual=rfi['brl'], atual_usd=rfi['usd'], preco=None,
+                                        apos=(rfi['brl'] + ap_rfi) / pl_pos, aporte=ap_rfi,
+                                        aporte_usd=ap_rfi / fx, qtd='1')]))
+    gerar_pdf(os.path.join(out, base + '.pdf'),
+              dict(nome=cfg['nome'], email=cfg.get('email', ''), conta=cfg['conta'], data=f'{data:%d/%m/%Y}',
+                   pl=pl, aporte_alocado=alocado, pl_pos=pl_pos), secoes)
+
+    # funding x liquidez mínima
+    saldo = cfg.get('saldo_conta', 0.0)
+    resgatar = max(0.0, alocado - saldo)
+    livre = cfg.get('liquidez_d0', 0.0) - cfg.get('liquidez_minima', 0.0) - saldo
+    print(f'Alocado {alocado:,.2f} | AN {alvo["AN"]:,.2f} FII {alvo["FII"]:,.2f} CR {ap_cr:,.2f} RFI {ap_rfi:,.2f}')
+    print(f'Saldo em conta {saldo:,.2f} | resgate necessário {resgatar:,.2f} | liquidez livre acima do mínimo {livre:,.2f}')
+    if resgatar > livre:
+        print('ATENÇÃO: o resgate fura a liquidez mínima do cliente. Reduzir o aporte ou pedir TED.')
+    for o in ord_an + ord_fii:
+        print(f"  {o['ticker']:8} {o['qtd']:>6}  {o['valor']:>10,.2f}")
+
+
+if __name__ == '__main__':
+    with open(sys.argv[1], encoding='utf-8') as f:
+        main(json.load(f))
