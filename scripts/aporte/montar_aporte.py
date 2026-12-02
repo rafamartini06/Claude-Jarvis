@@ -11,6 +11,7 @@ Entrada (valores lidos do Jamel via API: get_aportes_carteira view=ativos, pool,
   "rf_atual": 856051.0,
   "an":  [["BBDC4", 10505.04, 15.54, 9], ...],     # ticker, posição R$, preço carteira, nota diagrama
   "fii": [["XPML11", 7918.24, 89.98, 6], ...],
+  "ai":  [["SPHQ", 4907.52, 463.5, 6], ...],      # opcional: ações internacionais (ETFs), preço já em R$; fora da basket Home Broker
   "cr":  ["XBT BITCOIN (XBT)", 4903.01, 336923.25],            # opcional
   "cr_total": 9361.89,                                          # opcional: total da classe CR (inclui cripto congelada)
   "rfi": {"brl": 130848.45, "usd": 23500.08},                  # opcional (money market USD)
@@ -55,6 +56,8 @@ def main(cfg):
     cr, rfi = cfg.get('cr'), cfg.get('rfi')
     atual = {'AN': sum(a[1] for a in cfg['an']), 'FII': sum(a[1] for a in cfg['fii']),
              'CR': cfg.get('cr_total', cr[1] if cr else 0.0), 'RF': cfg['rf_atual'], 'RFI': rfi['brl'] if rfi else 0.0}
+    if cfg.get('ai'):
+        atual['AI'] = sum(x[1] for x in cfg['ai'])
     pl_pos = pl + aporte
     falta = {k: max(0.0, metas.get(k, 0) * pl_pos - atual[k]) for k in atual}
     if not cr:
@@ -65,6 +68,7 @@ def main(cfg):
 
     ord_an = distribuir(cfg['an'], alvo['AN'], excluir)
     ord_fii = distribuir(cfg['fii'], alvo['FII'], excluir)
+    ord_ai = distribuir(cfg['ai'], alvo['AI'], excluir) if cfg.get('ai') else []
     ap_cr, ap_rfi = round(alvo['CR'], 2), round(alvo['RFI'], 2)
     rf_cfg = cfg.get('rf')            # {"atual": {"Prefixado": v, ...}, "aporte": {"Prefixado": v, ...}}
     extras = cfg.get('extra', [])     # [{"titulo","ativo","atual","valor"}] (ex.: ETFs internacionais a definir)
@@ -74,7 +78,7 @@ def main(cfg):
                 raise SystemExit(f'RF {cat}: R$ {v:,.2f} não é múltiplo de R$ 1.000 (renda fixa aporta em valores cheios)')
     ap_rf = sum(rf_cfg['aporte'].values()) if rf_cfg else 0.0
     ap_extra = sum(e['valor'] for e in extras)
-    alocado = sum(o['valor'] for o in ord_an + ord_fii) + ap_cr + ap_rfi + ap_rf + ap_extra
+    alocado = sum(o['valor'] for o in ord_an + ord_fii + ord_ai) + ap_cr + ap_rfi + ap_rf + ap_extra
 
     base = f"{cfg['nome']} - {cfg['conta']} - {data:%d-%m-%Y}"
     out = cfg.get('saida', './')
@@ -99,6 +103,8 @@ def main(cfg):
         secoes.append(sec_rv('AÇÕES NACIONAIS', ord_an, atual['AN']))
     if ord_fii:
         secoes.append(sec_rv('FUNDOS IMOBILIÁRIOS', ord_fii, atual['FII']))
+    if ord_ai:
+        secoes.append(sec_rv('AÇÕES INTERNACIONAIS', ord_ai, atual['AI']))
     if cr and ap_cr > 0:
         secoes.append(dict(titulo='CRIPTOMOEDAS', aporte=ap_cr, pos=cr[1] + ap_cr,
                            linhas=[dict(ativo=cr[0], atual=cr[1], preco=cr[2], apos=(cr[1] + ap_cr) / pl_pos,
