@@ -12,6 +12,7 @@ Entrada (valores lidos do Jamel via API: get_aportes_carteira view=ativos, pool,
   "an":  [["BBDC4", 10505.04, 15.54, 9], ...],     # ticker, posição R$, preço carteira, nota diagrama
   "fii": [["XPML11", 7918.24, 89.98, 6], ...],
   "cr":  ["XBT BITCOIN (XBT)", 4903.01, 336923.25],            # opcional
+  "cr_total": 9361.89,                                          # opcional: total da classe CR (inclui cripto congelada)
   "rfi": {"brl": 130848.45, "usd": 23500.08},                  # opcional (money market USD)
   "excluir": ["POMO4"],                                        # opcional: não comprar
   "saldo_conta": 2220.24, "liquidez_d0": 346959.87, "liquidez_minima": 0,
@@ -50,7 +51,7 @@ def main(cfg):
     data = datetime.date.fromisoformat(cfg['data'])
     cr, rfi = cfg.get('cr'), cfg.get('rfi')
     atual = {'AN': sum(a[1] for a in cfg['an']), 'FII': sum(a[1] for a in cfg['fii']),
-             'CR': cr[1] if cr else 0.0, 'RF': cfg['rf_atual'], 'RFI': rfi['brl'] if rfi else 0.0}
+             'CR': cfg.get('cr_total', cr[1] if cr else 0.0), 'RF': cfg['rf_atual'], 'RFI': rfi['brl'] if rfi else 0.0}
     pl_pos = pl + aporte
     falta = {k: max(0.0, metas.get(k, 0) * pl_pos - atual[k]) for k in atual}
     if not cr:
@@ -106,9 +107,10 @@ def main(cfg):
     saldo = cfg.get('saldo_conta', 0.0)
     resgatar = max(0.0, alocado - saldo)
     livre = cfg.get('liquidez_d0', 0.0) - cfg.get('liquidez_minima', 0.0) - saldo
-    print(f'Alocado {alocado:,.2f} | AN {alvo["AN"]:,.2f} FII {alvo["FII"]:,.2f} CR {ap_cr:,.2f} RFI {ap_rfi:,.2f}')
+    print(f'Alocado {alocado:,.2f} | AN {alvo["AN"]:,.2f} FII {alvo["FII"]:,.2f} CR {ap_cr:,.2f} RFI {ap_rfi:,.2f} | RF Brasil (produto a definir) {alvo["RF"]:,.2f}')
+    print('Classes atual %:', {k: round(v / pl * 100, 1) for k, v in atual.items()}, '| metas:', metas)
     print(f'Saldo em conta {saldo:,.2f} | resgate necessário {resgatar:,.2f} | liquidez livre acima do mínimo {livre:,.2f}')
-    if resgatar > livre:
+    if cfg.get('liquidez_d0') and resgatar > livre:
         print('ATENÇÃO: o resgate fura a liquidez mínima do cliente. Reduzir o aporte ou pedir TED.')
     for o in ord_an + ord_fii:
         print(f"  {o['ticker']:8} {o['qtd']:>6}  {o['valor']:>10,.2f}")
