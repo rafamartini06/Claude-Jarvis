@@ -25,6 +25,21 @@ conta" do Drive AUVP):
 Sem planilha nova: seguir com os saldos correntes de `financeiro.json` e dizer
 de quando é o último snapshot.
 
+## Passo 1b — Aplicados do dia anterior (Jamel)
+
+Regra do Rafael (02/12/2026): não esperar tabela por tabela. Com o snapshot de saldos
+de hoje gravado, apurar o que foi aplicado no dia útil anterior (D-1):
+
+1. Jamel `get_nnm_diario_por_conta` (`escopo="consultor:d6783b92-2a09-4844-b5ea-4a2ace6406e1"`,
+   `periodo="personalizado"`, `de`=`ate`=D-1) → salvar o JSON.
+2. `python3 scripts/aplicados_dia.py <D-1> <nnm.json> <jarvis-crm>/Dashboard/db` →
+   aplicado = saldo antes + entradas − saídas − saldo depois, por cliente.
+3. Sem aporte lançado: identificar ativos (`get_client_portfolio`, `issue_date` = D-1),
+   lançar `Concluído` em D-1, baixar o contato pela cadência e concluir o follow-up
+   "Conferir execução" coberto. Só nacional; na dúvida, listar no briefing.
+
+Detalhe completo: passo 1b do `.claude/commands/briefing.md` do jarvis-crm.
+
 ## Passo 2 — Levantar o acionável
 
 A base e as regras vivas ficam no repositório `jarvis-crm` (`Dashboard/db/`,
