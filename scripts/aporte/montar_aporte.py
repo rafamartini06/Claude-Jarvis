@@ -11,6 +11,7 @@ Entrada (valores lidos do Jamel via API: get_aportes_carteira view=ativos, pool,
   "rf_atual": 856051.0,
   "an":  [["BBDC4", 10505.04, 15.54, 9], ...],     # ticker, posição R$, preço carteira, nota diagrama
   "fii": [["XPML11", 7918.24, 89.98, 6], ...],
+  "ai_basket": false,   # opcional: true se a classe AI for ETF de bolsa (ex.: IVVB11) e deve entrar na basket Home Broker
   "ai":  [["SPHQ", 4907.52, 463.5, 6], ...],      # opcional: ações internacionais (ETFs), preço já em R$; fora da basket Home Broker
   "cr":  ["XBT BITCOIN (XBT)", 4903.01, 336923.25],            # opcional
   "cr_total": 9361.89,                                          # opcional: total da classe CR (inclui cripto congelada)
@@ -93,7 +94,7 @@ def main(cfg):
 
     wb = openpyxl.Workbook(); ws = wb.active; ws.title = 'Ordens'
     ws.append(['NUMERO_CONTA', 'VALIDADE_PUSH', 'VALIDADE_ORDEM', 'ATIVO', 'ESTRATEGIA', 'DIRECAO', 'QUANTIDADE', 'TIPO_PRECO'])
-    for o in ord_an + ord_fii:
+    for o in ord_an + ord_fii + (ord_ai if cfg.get('ai_basket') else []):
         ws.append([cfg['conta'], 'hoje', 'hoje', o['ticker'], 'position', 'compra', int(o['qtd']), 'mercado'])
     wb.save(os.path.join(out, base + '_basket.xlsx'))
 
