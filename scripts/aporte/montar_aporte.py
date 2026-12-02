@@ -15,7 +15,7 @@ Entrada (valores lidos do Jamel via API: get_aportes_carteira view=ativos, pool,
   "cr_total": 9361.89,                                          # opcional: total da classe CR (inclui cripto congelada)
   "rfi": {"brl": 130848.45, "usd": 23500.08},                  # opcional (money market USD)
   "rf_exibir": 546385,    # opcional: RF atual a mostrar no PDF quando rf_atual for ajustado só para o cálculo
-  "rf": {"atual": {"Prefixado": 0, "IPCA+": 0, "Pós-fixado (CDI)": 0}, "aporte": {"Prefixado": 0, "IPCA+": 0, "Pós-fixado (CDI)": 0}},  # opcional: RF por categoria
+  "rf": {"atual": {"Prefixado": 0, "IPCA+": 0, "Pós-fixado (CDI)": 0}, "aporte": {"Prefixado": 0, "IPCA+": 0, "Pós-fixado (CDI)": 0}}  # valores em múltiplos de 1000,  # opcional: RF por categoria
   "extra": [{"titulo": "AÇÕES INTERNACIONAIS", "ativo": "ETF (a definir)", "atual": 0, "valor": 0}],  # opcional
   "excluir": ["POMO4"],                                        # opcional: não comprar
   "saldo_conta": 2220.24, "liquidez_d0": 346959.87, "liquidez_minima": 0,
@@ -68,6 +68,10 @@ def main(cfg):
     ap_cr, ap_rfi = round(alvo['CR'], 2), round(alvo['RFI'], 2)
     rf_cfg = cfg.get('rf')            # {"atual": {"Prefixado": v, ...}, "aporte": {"Prefixado": v, ...}}
     extras = cfg.get('extra', [])     # [{"titulo","ativo","atual","valor"}] (ex.: ETFs internacionais a definir)
+    if rf_cfg:  # renda fixa só aceita aplicação em múltiplos de R$ 1.000
+        for cat, v in rf_cfg['aporte'].items():
+            if v % 1000:
+                raise SystemExit(f'RF {cat}: R$ {v:,.2f} não é múltiplo de R$ 1.000 (renda fixa aporta em valores cheios)')
     ap_rf = sum(rf_cfg['aporte'].values()) if rf_cfg else 0.0
     ap_extra = sum(e['valor'] for e in extras)
     alocado = sum(o['valor'] for o in ord_an + ord_fii) + ap_cr + ap_rfi + ap_rf + ap_extra
@@ -110,7 +114,7 @@ def main(cfg):
         linhas = []
         for cat, v in rf_cfg['aporte'].items():
             at = rf_cfg['atual'].get(cat, 0.0)
-            linhas.append(dict(ativo=f'{cat.upper()} (título a definir)', atual=at, preco=None,
+            linhas.append(dict(ativo=cat.upper(), atual=at, preco=None,
                                apos=(at + v) / pl_pos, aporte=v, qtd='—'))
         secoes.append(dict(titulo='RENDA FIXA BRASIL POR CATEGORIA', aporte=ap_rf, pos=cfg.get('rf_exibir', cfg['rf_atual']) + ap_rf, linhas=linhas))
     for e in extras:
