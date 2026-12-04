@@ -40,6 +40,8 @@ de hoje gravado, apurar o que foi aplicado no dia útil anterior (D-1):
 
 Detalhe completo: passo 1b do `.claude/commands/briefing.md` do jarvis-crm.
 
+Passo 1c — Conferência automática: `python3 scripts/conferir_execucao.py <desde> --aplicar --nnm=<pasta>` (a partir da raiz do jarvis-crm) fecha os follow-ups "Conferir execução" confirmados pelo extrato de saldos e avança os contatos; detalhes no `briefing.md` do jarvis-crm.
+
 ## Passo 2 — Levantar o acionável
 
 A base e as regras vivas ficam no repositório `jarvis-crm` (`Dashboard/db/`,
