@@ -143,6 +143,8 @@ def main(cfg):
     if rf_cfg:
         linhas = []
         for cat, v in rf_cfg['aporte'].items():
+            if v <= 0:  # o PDF mostra só o que será aplicado (pedido do Rafael, 07/12/2026)
+                continue
             at = rf_cfg['atual'].get(cat, 0.0)
             linhas.append(dict(ativo=cat.upper(), atual=at, preco=None,
                                apos=(at + v) / pl_pos, aporte=v, qtd='—'))

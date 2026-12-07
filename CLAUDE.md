@@ -130,3 +130,4 @@ O PDF do Renato Nunes saiu com R$ 16,5 mil de R$ 25 mil: a renda fixa estava no 
 2. Se a RF alvo for ≥ R$ 1.000, informar `"rf"` (por categoria, múltiplos de R$ 1.000). Taxas não lidas vão em "A classificar".
 3. Abrir **todas as páginas** do PDF (`pdftoppm`) e conferir o total contra o pedido. Não entregar documento incompleto avisando no texto.
 4. Se houver saldo baixo na conta, dizer a origem do funding (resgate de qual ativo).
+5. O PDF traz **só as classes e categorias que terão aplicação**; não listar classes ou categorias com aporte zero (pedido do Rafael, 07/12/2026).
