@@ -20,6 +20,7 @@ Entrada (valores lidos do Jamel via API: get_aportes_carteira view=ativos, pool,
   "rf": {"atual": {"Prefixado": 0, "IPCA+": 0, "Pós-fixado (CDI)": 0}, "aporte": {"Prefixado": 0, "IPCA+": 0, "Pós-fixado (CDI)": 0}}  # valores em múltiplos de 1000,  # opcional: RF por categoria
   "extra": [{"titulo": "AÇÕES INTERNACIONAIS", "ativo": "ETF (a definir)", "atual": 0, "valor": 0}],  # opcional
   "rf_sem_aporte": false,  # true só se a RF deve ficar de fora de propósito (sem isso, RF alvo >= R$ 1.000 exige a chave "rf")
+  "pl_exibir": 0,  # opcional: PL real a mostrar no cabeçalho quando "pl" foi ajustado para encaixar um valor fixo via "extra"
   "aceita_sobra": false,  # true se a sobra (aporte - alocado) acima de 6% for intencional
   "intl_minimo": 10000,   # opcional (padrão 10000): internacional (AI + RFI) abaixo disso vai para as demais classes
   "excluir": ["POMO4"],                                        # opcional: não comprar
@@ -155,7 +156,7 @@ def main(cfg):
                                         apos=(e.get('atual', 0.0) + e['valor']) / pl_pos, aporte=e['valor'], qtd='—')]))
     gerar_pdf(os.path.join(out, base + '.pdf'),
               dict(nome=cfg['nome'], email=cfg.get('email', ''), conta=cfg['conta'], data=f'{data:%d/%m/%Y}',
-                   pl=pl, aporte_alocado=alocado, pl_pos=pl_pos), secoes)
+                   pl=cfg.get('pl_exibir', pl), aporte_alocado=alocado, pl_pos=pl_pos), secoes)
 
     # funding x liquidez mínima
     saldo = cfg.get('saldo_conta', 0.0)
