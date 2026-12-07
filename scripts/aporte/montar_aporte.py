@@ -132,7 +132,7 @@ def main(cfg):
     if cr and ap_cr > 0:
         secoes.append(dict(titulo='CRIPTOMOEDAS', aporte=ap_cr, pos=cr[1] + ap_cr,
                            linhas=[dict(ativo=cr[0], atual=cr[1], preco=cr[2], apos=(cr[1] + ap_cr) / pl_pos,
-                                        aporte=ap_cr, qtd='{:.4f}'.format(ap_cr / cr[2]))]))
+                                        aporte=ap_cr, qtd=('{:.4f}'.format(ap_cr / cr[2]) if cr[2] else 'cotação do dia'))]))
     if rfi and ap_rfi > 0:
         fx = rfi['brl'] / rfi['usd']
         secoes.append(dict(titulo='RENDA FIXA INTERNACIONAL', aporte=ap_rfi, aporte_usd=ap_rfi / fx,
