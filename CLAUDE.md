@@ -120,3 +120,13 @@ se um cliente pediu para não ser contatado em determinado período, o
 - Tabela enviada pelo Rafael = **aporte realizado** (lançar `Concluído`); a
   conferência no WhatsApp é feita no fechar dia e só então vira follow-up
   "Conferir execução" se o cliente não interagiu (`AGENTS.md` §7b).
+
+## 8. Montar aporte — checklist antes de enviar (07/12/2026)
+
+O PDF do Renato Nunes saiu com R$ 16,5 mil de R$ 25 mil: a renda fixa estava no cálculo mas não no documento.
+`scripts/aporte/montar_aporte.py` agora trava nesses casos; mesmo assim, antes de enviar o PDF/basket:
+
+1. A linha `CONFERÊNCIA` do script deve mostrar o valor alocado ≈ valor pedido (sobra só de arredondamento).
+2. Se a RF alvo for ≥ R$ 1.000, informar `"rf"` (por categoria, múltiplos de R$ 1.000). Taxas não lidas vão em "A classificar".
+3. Abrir **todas as páginas** do PDF (`pdftoppm`) e conferir o total contra o pedido. Não entregar documento incompleto avisando no texto.
+4. Se houver saldo baixo na conta, dizer a origem do funding (resgate de qual ativo).

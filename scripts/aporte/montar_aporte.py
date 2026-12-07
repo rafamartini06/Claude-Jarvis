@@ -19,6 +19,8 @@ Entrada (valores lidos do Jamel via API: get_aportes_carteira view=ativos, pool,
   "rf_exibir": 546385,    # opcional: RF atual a mostrar no PDF quando rf_atual for ajustado só para o cálculo
   "rf": {"atual": {"Prefixado": 0, "IPCA+": 0, "Pós-fixado (CDI)": 0}, "aporte": {"Prefixado": 0, "IPCA+": 0, "Pós-fixado (CDI)": 0}}  # valores em múltiplos de 1000,  # opcional: RF por categoria
   "extra": [{"titulo": "AÇÕES INTERNACIONAIS", "ativo": "ETF (a definir)", "atual": 0, "valor": 0}],  # opcional
+  "rf_sem_aporte": false,  # true só se a RF deve ficar de fora de propósito (sem isso, RF alvo >= R$ 1.000 exige a chave "rf")
+  "aceita_sobra": false,  # true se a sobra (aporte - alocado) acima de 6% for intencional
   "intl_minimo": 10000,   # opcional (padrão 10000): internacional (AI + RFI) abaixo disso vai para as demais classes
   "excluir": ["POMO4"],                                        # opcional: não comprar
   "saldo_conta": 2220.24, "liquidez_d0": 346959.87, "liquidez_minima": 0,
@@ -88,6 +90,20 @@ def main(cfg):
     ap_extra = sum(e['valor'] for e in extras)
     alocado = sum(o['valor'] for o in ord_an + ord_fii + ord_ai) + ap_cr + ap_rfi + ap_rf + ap_extra
 
+    # Travas anti-PDF incompleto (07/12/2026: o PDF do Renato saiu com R$ 16,5 mil de R$ 25 mil porque a RF não foi informada).
+    if alvo['RF'] >= 1000 and not rf_cfg and not cfg.get('rf_sem_aporte'):
+        raise SystemExit(
+            f'RF Brasil tem R$ {alvo["RF"]:,.2f} para alocar e o PDF não mostra renda fixa sem a chave "rf". '
+            'Informe "rf": {"atual": {categoria: valor}, "aporte": {categoria: múltiplo de 1000}} '
+            '(ou "rf_sem_aporte": true se a RF deve ficar de fora de propósito).')
+    if rf_cfg and abs(ap_rf - alvo['RF']) > 1000:
+        print(f'ATENÇÃO: RF informada R$ {ap_rf:,.2f} difere da alvo R$ {alvo["RF"]:,.2f} em mais de R$ 1.000.')
+    sobra = aporte - alocado
+    if sobra > max(1500.0, 0.06 * aporte) and not cfg.get('aceita_sobra'):
+        raise SystemExit(
+            f'PDF cobriria só R$ {alocado:,.2f} de R$ {aporte:,.2f} (sobra R$ {sobra:,.2f}). '
+            'Revise as classes (rf/extra) ou use "aceita_sobra": true se a sobra for intencional.')
+
     base = f"{cfg['nome']} - {cfg['conta']} - {data:%d-%m-%Y}"
     out = cfg.get('saida', './')
     os.makedirs(out, exist_ok=True)
@@ -143,6 +159,7 @@ def main(cfg):
     saldo = cfg.get('saldo_conta', 0.0)
     resgatar = max(0.0, alocado - saldo)
     livre = cfg.get('liquidez_d0', 0.0) - cfg.get('liquidez_minima', 0.0) - saldo
+    print(f'CONFERÊNCIA: PDF/basket cobrem R$ {alocado:,.2f} de R$ {aporte:,.2f} (sobra R$ {aporte - alocado:,.2f}).')
     print(f'Alocado {alocado:,.2f} | AN {alvo["AN"]:,.2f} FII {alvo["FII"]:,.2f} CR {ap_cr:,.2f} RFI {ap_rfi:,.2f} | RF Brasil (produto a definir) {alvo["RF"]:,.2f}')
     print('Classes atual %:', {k: round(v / pl * 100, 1) for k, v in atual.items()}, '| metas:', metas)
     print(f'Saldo em conta {saldo:,.2f} | resgate necessário {resgatar:,.2f} | liquidez livre acima do mínimo {livre:,.2f}')
