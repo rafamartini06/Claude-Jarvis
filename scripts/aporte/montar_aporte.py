@@ -27,6 +27,7 @@ Entrada (valores lidos do Jamel via API: get_aportes_carteira view=ativos, pool,
   "saldo_conta": 2220.24, "liquidez_d0": 346959.87, "liquidez_minima": 0,
   "saida": "/pasta/de/saida/"
 }
+Regra de universo: SÓ ativos que o cliente já tem na carteira (diagrama do Jamel); o script recusa ativo sem posição.
 Regra: aporte entre classes proporcional à falta para a meta (meta x PL pós-aporte - atual);
 em AN/FII alvo por ativo proporcional à nota do diagrama, compra proporcional à falta do ativo,
 quantidade inteira ao preço da carteira. Validado contra o export do Jamel em 02/12/2026
@@ -55,6 +56,12 @@ def distribuir(ativos, valor, excluir):
 
 
 def main(cfg):
+    # Trava (08/12/2026): o universo de ativos é SOMENTE o que o cliente já tem na carteira (diagrama no Jamel).
+    # O pool geral nunca entra. Ativo novo só se o Rafael o adicionar à carteira do cliente no Jamel (ele passa a ter posição).
+    novos = [f"{a[0]}" for k in ('an', 'fii', 'ai') for a in cfg.get(k, []) if a[1] <= 0 and a[0] not in set(cfg.get('excluir', []))]
+    if novos:
+        raise SystemExit('ERRO: ativos sem posição na carteira do cliente (pool geral não é permitido): ' + ', '.join(novos) +
+                         '. Use só os ativos que o cliente já tem; ativo novo o Rafael adiciona no Jamel.')
     pl, aporte, metas = cfg['pl'], cfg['aporte'], cfg['metas']
     excluir = set(cfg.get('excluir', []))
     data = datetime.date.fromisoformat(cfg['data'])
