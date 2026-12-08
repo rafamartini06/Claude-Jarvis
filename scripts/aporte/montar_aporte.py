@@ -27,6 +27,7 @@ Entrada (valores lidos do Jamel via API: get_aportes_carteira view=ativos, pool,
   "saldo_conta": 2220.24, "liquidez_d0": 346959.87, "liquidez_minima": 0,
   "saida": "/pasta/de/saida/"
 }
+Fluxo: meta do cliente no Jamel (metas_jamel: true) > valor do aporte > distribuição só nas classes que ele já possui; ativo/classe novo só depois de cadastrado no Jamel.
 Regra de universo: SÓ ativos que o cliente já tem na carteira (diagrama do Jamel); o script recusa ativo sem posição.
 Regra: aporte entre classes proporcional à falta para a meta (meta x PL pós-aporte - atual);
 em AN/FII alvo por ativo proporcional à nota do diagrama, compra proporcional à falta do ativo,
@@ -63,6 +64,9 @@ def main(cfg):
         raise SystemExit('ERRO: ativos sem posição na carteira do cliente (pool geral não é permitido): ' + ', '.join(novos) +
                          '. Use só os ativos que o cliente já tem; ativo novo o Rafael adiciona no Jamel.')
     pl, aporte, metas = cfg['pl'], cfg['aporte'], cfg['metas']
+    if not cfg.get('metas_jamel'):
+        raise SystemExit('ERRO: "metas" deve ser a meta do cliente no Jamel (get_aportes_catalogo view=metas). '
+                         'Confirme com "metas_jamel": true na entrada.')
     excluir = set(cfg.get('excluir', []))
     data = datetime.date.fromisoformat(cfg['data'])
     cr, rfi = cfg.get('cr'), cfg.get('rfi')
@@ -76,6 +80,12 @@ def main(cfg):
         falta['CR'] = 0.0
     if not rfi:
         falta['RFI'] = 0.0
+    # Só distribui nas classes que o cliente JÁ possui em carteira (regra do Rafael, 08/12/2026).
+    sem_classe = [k for k in falta if atual[k] <= 0 and falta[k] > 0]
+    if sem_classe:
+        print('Classes sem posição na carteira (não recebem aporte; cadastrar ativo no Jamel antes): ' + ', '.join(sem_classe))
+        for k in sem_classe:
+            falta[k] = 0.0
     alvo = {k: aporte * falta[k] / sum(falta.values()) for k in falta}
     intl = alvo.get('AI', 0.0) + alvo.get('RFI', 0.0)
     intl_min = cfg.get('intl_minimo', 10000.0)
