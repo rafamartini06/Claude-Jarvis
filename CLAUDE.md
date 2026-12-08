@@ -131,3 +131,4 @@ O PDF do Renato Nunes saiu com R$ 16,5 mil de R$ 25 mil: a renda fixa estava no 
 3. Abrir **todas as páginas** do PDF (`pdftoppm`) e conferir o total contra o pedido. Não entregar documento incompleto avisando no texto.
 4. Se houver saldo baixo na conta, dizer a origem do funding (resgate de qual ativo).
 5. O PDF traz **só as classes e categorias que terão aplicação**; não listar classes ou categorias com aporte zero (pedido do Rafael, 07/12/2026).
+6. **Universo de ativos = diagrama da carteira do cliente no Jamel** (`get_aportes_carteira view=diagrama` + `notas`), nunca o pool geral. Não incluir ativo que o cliente não tem no diagrama; notas = pool com as notas personalizadas do cliente por cima (08/12/2026, caso Eduardo Telles Reis: ITUB4, BBDC4, PSSA3, CPFE3, TIMS3, CPLE3, GGRC11 e ALZR11 entraram por engano).
