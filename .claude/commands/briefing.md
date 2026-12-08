@@ -42,7 +42,7 @@ Detalhe completo: passo 1b do `.claude/commands/briefing.md` do jarvis-crm.
 
 Passo 1c — Conferência automática: `python3 scripts/conferir_execucao.py <desde> --aplicar --nnm=<pasta>` (a partir da raiz do jarvis-crm) fecha os follow-ups "Conferir execução" confirmados pelo extrato de saldos e avança os contatos; detalhes no `briefing.md` do jarvis-crm.
 
-Passo 1d — Follow-up de TODOS os aportes do dia anterior pelo Jamel (regra do Rafael, 08/12/2026): depois do 1b/1c, confira cada aporte enviado ou lançado em D-1 no Jamel (`get_client_portfolio`: conta corrente, posições e `issue_date`; `get_nnm_diario_por_conta` se a data-base alcançar D-1) e no saldo da planilha de hoje. Executado → lançar `Concluído`, concluir o follow-up e baixar o contato; parcial → manter aberto com o valor executado; sem aceite → manter para hoje e listar no briefing. Jamel defasado: declarar e usar o saldo da planilha. Detalhe no `briefing.md` do jarvis-crm.
+Passo 1d — Follow-up de TODOS os aportes do dia anterior pelo Jamel (regra do Rafael, 08/12/2026): depois do 1b/1c, confira cada aporte enviado ou lançado em D-1 no Jamel (`get_client_portfolio`: conta corrente, posições e `issue_date`; `get_nnm_diario_por_conta` se a data-base alcançar D-1) e no saldo da planilha de hoje. Executado → lançar `Concluído`, concluir o follow-up e **atualizar o contato (último contato e próximo contato pela régua, N1/N2 +15, N3 +30, dia útil, máx. 5 por dia) sempre que o aporte for concluído**; parcial → manter aberto com o valor executado; sem aceite → manter para hoje e listar no briefing. Jamel defasado: declarar e usar o saldo da planilha. Detalhe no `briefing.md` do jarvis-crm.
 
 ## Passo 2 — Levantar o acionável
 
